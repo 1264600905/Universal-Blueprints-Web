@@ -34,6 +34,7 @@ This is the basic identity of the blueprint:
 ### 4. Export Area
 - **Dropdown Menu**: Defaults to "Rectangle".
 - **Allowed Area Export**: If you have set up an "Allowed Area" on the map and it contains at least one cell, you can select the corresponding area name here.
+- **Whole-map export**: Uses the entire map as the export area. You still select the preview separately. See [whole-map export and recovery](#/tutorial/whole-map).
 
 ![Export Area Selection](ExportAreaSelection)
 
@@ -50,28 +51,11 @@ Also, when exporting by Allowed Area, since the box selection is no longer the e
 For example, although the selected box in this blueprint is large, the actual size is determined by your allowed area.
 If it is a huge base blueprint, you can split the blueprint size by dividing different export areas to reduce lag during placement.
 
-### 5. Category (Required)
-- **Default Mode**: Click the "Select Category" button and choose the closest one from the preset list.
+### 5. Tags (required)
 
-![Category Selection](CategorySelection)
-
-- **Custom Mode**: After checking "Use Custom Category" at the bottom, this box becomes editable. **Note: Custom category names cannot contain spaces either.**
-
-![Custom Category Checkbox](CustomCategoryCheckbox)
-
-Buildings exported with custom categories will be displayed in a separate classification.
-
-![Custom Category Display](CustomCategoryDisplay)
-
-You can release a series of blueprints yourself and use the same custom category name, so they will eventually be displayed together.
-
-![Series Blueprint Display](SeriesBlueprintDisplay)
-
-Inside the Remote Library, custom categories can also be selected.
-
-![Remote Blueprint Category](RemoteBlueprintCategory)
-
-This allows players to find your blueprints faster.
+- Click **Select tags** and choose one to five tags. The existing preset categories are available as tags.
+- To create a tag, enter a name at the bottom of the picker and click **Add**. Custom names can contain spaces. If five tags are already selected, the new tag is added to the tag library so you can select it later.
+- Language versions share the same tag selection. Built-in tags are localized, and custom tags keep their original names. See the [FAQ](#/tutorial/faq) for dynamic filters such as Favorites and Fully compatible.
 
 ---
 
@@ -106,30 +90,28 @@ The design intent of this feature is to allow players to release phased blueprin
 ![Building ID Input](BuildingIDInput)
 
 Note that updating a blueprint has a 3 to 5-minute delay, and you need to restart the game to truly see the modification effect.
----
-
-### 3. Export All Items (Backup Export) —— **Important!**
-This is the key switch distinguishing "Standard Version" from "Full Version" blueprints:
-
-![Export All Items Checkbox](ExportAllItemsCheckbox)
-
-- **Unchecked (Standard Sharing Mode)**:
-    - **Includes**: Buildings, artificial floors, power conduits, water pipes, lamps, roof zones.
-    - **Excludes**: Natural terrain like dirt/sand, resources on the ground, plants, pawns, animals.
-    - **Features**: Small file size, strong compatibility, suitable for sharing designs.
-
-- **Checked (Backup/Moving Mode)**:
-    - **Includes**: Everything! Including natural terrain, every piece of wood on the ground, plants,
-    even colonists and their equipment (requires Character Editor mod),
-    storage building filters, workbench crafting recipes, storage zones (requires [KV] Save Storage, Outfit, Crafting, Dr).
-    - **Features**: Displayed with a purple badge. Large file size, many dependencies, suitable for moving bases yourself or backing up saves.
 
 ---
 
-## 5. Execute Selection
+### 4. Filter export contents
+
+Enable **Filter export contents after selection** at the bottom of the window. The filter opens after you make the selection, and the game writes the file when you confirm. This dialog replaces the former Export All Items checkbox. The filter screenshots below show the Chinese interface.
+
+![The content filter checkbox at the bottom of the export dialog](images/export/enable-content-filter.jpg)
+
+- The **Contents** tab groups buildings, terrain, items, characters, animals, settings, research, and other entries. Normal exports start with building structures, artificial floors and foundations, natural structures, roofs, and roof areas selected. Whole-map exports include more categories by default.
+- The **Mods** tab can exclude a mod's entries even if they are checked in Contents. Parent rows in both tabs support bulk selection.
+- Characters and animals require **Character Editor**. Workbench bills and storage settings require **Save Storage Settings**.
+- A blueprint gets a **purple badge** when it actually saves extra contents such as characters, animals, items, filth, settings, or research. Whole-map exports keep their **pink badge**.
+
+![Export filter showing categories, entry counts, and bulk selection states](images/export/content-filter.jpg)
+
+---
+
+## 4. Execute Selection
    Note that the screenshot selection is entirely based on **screen coordinates**. The top-left and bottom-right corners you click determine the screenshot range. If you move the camera during the screenshot process, the screenshot range will not change; it will always be the screen position you clicked, not the world coordinates of the game map!
 
-## 6. Mod Report
+## 5. Mod Report
 
 If you want to know which mod the items in the layout belong to, you can use the Mod Report function.
 

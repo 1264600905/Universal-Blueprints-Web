@@ -64,16 +64,18 @@ export default function App() {
   const { results, filterCounts } = useMemo(() =>
     filterBlueprints(blueprints, search, tags, sort, time), [blueprints, search, tags, sort, time]);
   const shortcuts = tags.length ? tags : filterCounts.categories.slice(0, 6).map(tag => tag.name);
+  const tutorialRoute = route.match(/^#\/tutorial(?:\/([^/]+))?\/?$/);
   const auxiliary = {
-    '#/tutorial': TutorialPage, '#/sponsorship': SponsorshipPage, '#/agreement': UserAgreementPage,
+    '#/sponsorship': SponsorshipPage, '#/agreement': UserAgreementPage,
   };
   const Page = auxiliary[route as keyof typeof auxiliary];
   const layout = useVirtualGrid({
-    itemCount: results.length, containerRef: grid, enabled: !Page,
+    itemCount: results.length, containerRef: grid, enabled: !Page && !tutorialRoute,
     minColumnWidth: 244, maxColumnCount: 5, gap: 18,
     cardImageAspectRatio: 1.6, cardContentHeight: 120, overscanRows: 1,
   });
   const toggleLanguage = () => setLang(lang === 'cn' ? 'en' : 'cn');
+  if (tutorialRoute) return <TutorialPage lang={lang} slug={tutorialRoute[1]} toggleLanguage={toggleLanguage} />;
   if (Page) return <Page lang={lang} toggleLanguage={toggleLanguage} onBack={() => { window.location.hash = '/'; }} />;
 
   const toggle = (tag: string) => setTags(current =>

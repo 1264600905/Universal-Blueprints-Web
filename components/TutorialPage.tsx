@@ -1,143 +1,175 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, ExternalLink, FileText, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, CloudDownload, ExternalLink, Globe2, Layers, Loader2, Map, Maximize2, ScanLine } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
+import { resolvePublicAssetUrl, TRANSLATIONS } from '../constants';
 import { Language } from '../types';
-import { APP_VERSION, resolvePublicAssetUrl } from '../constants';
+import BlueprintImageViewer from './BlueprintImageViewer';
+import Dialog from './Dialog';
 
-interface TutorialPageProps {
-  lang: Language;
-  toggleLanguage: () => void;
-  onBack: () => void;
+const tutorialHome = '#/tutorial';
+const tutorialUrl = (slug: string) => `${tutorialHome}/${slug}`;
+const tutorials = [
+  {
+    slug: 'remote-library', document: 'RemoteLibrary', icon: CloudDownload,
+    cn: { title: '远程蓝图与模组配置', description: '浏览游戏内远程库，从网站下载蓝图，并补齐缺失的模组。' },
+    en: { title: 'Remote blueprints and mod setup', description: 'Browse the in-game library, import a website download, and install missing mods.' },
+  },
+  {
+    slug: 'placement', document: 'PlacementGuide', icon: Layers,
+    cn: { title: '蓝图放置与投影', description: '用镜像和锚点对齐布局，设置投影颜色，替换家具和建筑。' },
+    en: { title: 'Placement and projections', description: 'Align layouts, configure projections, and substitute furniture or buildings.' },
+  },
+  {
+    slug: 'export', document: 'ExportGuide', icon: ScanLine,
+    cn: { title: '蓝图导出详细指南', description: '选择矩形或活动区，筛选要写入蓝图的内容。' },
+    en: { title: 'Blueprint export guide', description: 'Choose a rectangle or allowed area and select which contents to export.' },
+  },
+  {
+    slug: 'whole-map', document: 'WholeMapGuide', icon: Map,
+    cn: { title: '全图导出与地图恢复', description: '制作粉色角标的整图蓝图，并在目标地图中恢复基地。' },
+    en: { title: 'Whole-map export and recovery', description: 'Make a pink-badged snapshot and rebuild your colony on a replacement map.' },
+  },
+  {
+    slug: 'faq', document: 'FAQ', icon: CircleHelp,
+    cn: { title: '常见问题', description: '查询角标、投影显示、快速放置和导入失败等问题。' },
+    en: { title: 'Frequently asked questions', description: 'Look up corner badges, hidden projections, Quick Place, and import errors.' },
+  },
+];
+
+type Tutorial = typeof tutorials[number];
+
+function resolveTutorialImage(source: string, lang: Language) {
+  if (/^images\/(?:[\w-]+\/)*[\w-]+\.(?:jpg|jpeg|png|webp)$/i.test(source)) {
+    return resolvePublicAssetUrl(`tutorials/${source}`);
+  }
+  if (!/^[\w-]+$/.test(source)) return;
+  const suffix = lang === 'cn' ? '_zh-CN' : source === 'ExportExample' ? '_en' : '';
+  return resolvePublicAssetUrl(`tutorials/images/${source}${suffix}.png`);
 }
 
-const TUTORIAL_DOCUMENTS = {
-  cn: 'tutorials/ExportGuide_zh-CN.md',
-  en: 'tutorials/ExportGuide_en.md',
-};
-
-const resolveTutorialImage = (source: string, lang: Language): string => {
-  const cleanSource = decodeURIComponent(source).split(/[?#]/)[0].trim();
-  const baseName = cleanSource.split('/').pop()?.replace(/\.[^/.]+$/, '') || '';
-  if (!baseName) return '';
-
-  const filename = lang === 'cn'
-    ? `${baseName}_zh-CN.png`
-    : baseName === 'ExportExample' ? 'ExportExample_en.png' : `${baseName}.png`;
-
-  return resolvePublicAssetUrl(`tutorials/images/${filename}`);
-};
-
-const TutorialPage: React.FC<TutorialPageProps> = ({ lang, toggleLanguage, onBack }) => {
-  const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const isChinese = lang === 'cn';
+function TutorialArticle({ tutorial, lang }: { tutorial: Tutorial; lang: Language }) {
+  const [content, setContent] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [image, setImage] = useState<{ src: string; alt: string }>();
+  const imageLabel = TRANSLATIONS[lang].openImage;
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-
-    fetch(resolvePublicAssetUrl(TUTORIAL_DOCUMENTS[lang]), {
+    const locale = lang === 'cn' ? 'zh-CN' : 'en';
+    fetch(resolvePublicAssetUrl(`tutorials/${tutorial.document}_${locale}.md`), {
       signal: controller.signal,
-      cache: 'no-cache',
     })
       .then(response => {
-        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+        if (!response.ok || response.headers.get('Content-Type')?.includes('text/html')) {
+          throw new Error('Tutorial unavailable');
+        }
         return response.text();
       })
-      .then(setContent)
-      .catch(err => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'Unknown error');
+      .then(markdown => {
+        if (!controller.signal.aborted) setContent(markdown.replace(/^\s*# [^\r\n]+\r?\n/, '').trim());
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
       });
-
     return () => controller.abort();
-  }, [lang]);
+  }, [tutorial, lang]);
+
+  if (failed) return <p role="alert" className="tutorial-status">{lang === 'cn' ? '教程加载失败，请刷新后重试。' : 'Could not load this guide. Refresh the page to try again.'}</p>;
+  if (content === undefined) return <p role="status" className="tutorial-status"><Loader2 className="animate-spin" size={18} />{lang === 'cn' ? '正在加载教程…' : 'Loading guide…'}</p>;
 
   return (
-    <div className="min-h-screen bg-rim-dark text-rim-text">
-      <header className="sticky top-0 z-40 border-b border-rim-border bg-rim-panel/95 backdrop-blur-xl shadow-lg">
-        <div className="max-w-5xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
-          <button
-            onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm font-semibold text-rim-muted hover:border-rim-green/40 hover:text-white transition-colors"
-          >
-            <ArrowLeft size={16} />
-            {isChinese ? '返回蓝图库' : 'Back to Library'}
-          </button>
-          <div className="hidden sm:flex items-center gap-2 text-sm font-bold text-white">
-            <BookOpen size={18} className="text-rim-green" />
-            {isChinese ? '使用教程' : 'Tutorial'}
-            <span className="text-[10px] font-mono text-rim-green/80 bg-rim-green/10 px-2 py-0.5 rounded border border-rim-green/20">v{APP_VERSION}</span>
-          </div>
-          <button
-            onClick={toggleLanguage}
-            className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs font-bold text-rim-muted hover:text-white transition-colors"
-          >
-            {isChinese ? 'English' : '中文'}
-          </button>
+    <article className="agreement-content tutorial-content">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeSanitize]}
+        components={{
+          p: ({ node, children }) => {
+            const child = node?.children.length === 1 ? node.children[0] : undefined;
+            if (child?.type !== 'element' || child.tagName !== 'img') return <p>{children}</p>;
+            const alt = child.properties.alt;
+            return <figure>{children}{typeof alt === 'string' && alt && <figcaption>{alt}</figcaption>}</figure>;
+          },
+          img: ({ src, alt = '' }) => {
+            const imageUrl = typeof src === 'string' ? resolveTutorialImage(src, lang) : undefined;
+            if (!imageUrl) return null;
+            return <button type="button" className="tutorial-figure-button" aria-label={alt ? `${imageLabel} – ${alt}` : imageLabel}
+              onClick={() => setImage({ src: imageUrl, alt })}>
+              <img src={imageUrl} alt={alt} loading="lazy" decoding="async" />
+              <Maximize2 size={16} aria-hidden="true" />
+            </button>;
+          },
+          a: ({ href, children }) => /^https?:\/\//i.test(href ?? '') ? (
+            <a href={href} target="_blank" rel="noopener noreferrer">{children}<ExternalLink className="tutorial-external" size={13} aria-hidden="true" /></a>
+          ) : <a href={href}>{children}</a>,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+      {image && <Dialog label={imageLabel} className="fullscreen" onClose={() => setImage(undefined)}>
+        <BlueprintImageViewer src={image.src} alt={image.alt} lang={lang} fullscreen onClose={() => setImage(undefined)} />
+      </Dialog>}
+    </article>
+  );
+}
+
+export default function TutorialPage({ lang, slug, toggleLanguage }: {
+  lang: Language;
+  slug?: string;
+  toggleLanguage: () => void;
+}) {
+  const tutorial = tutorials.find(item => item.slug === slug);
+  const isChinese = lang === 'cn';
+  const directoryTitle = isChinese ? '使用教程' : 'Blueprint guides';
+  const languageLabel = isChinese ? 'English' : '中文';
+
+  return (
+    <>
+      <header className="site-header tutorial-header">
+        <div className="tutorial-wrap tutorial-topbar">
+          <a href="#/" className="tutorial-back"><ArrowLeft size={17} />{isChinese ? '返回蓝图库' : 'Back to library'}</a>
+          <a href={tutorialHome} className="brand tutorial-brand"><BookOpen size={20} /><span>Universal Blueprints</span></a>
+          <button type="button" className="language" onClick={toggleLanguage}><Globe2 size={16} />{languageLabel}</button>
         </div>
       </header>
-
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-rim-green">Universal Blueprints</p>
-            <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-white">
-              {isChinese ? '蓝图导出详细指南' : 'Blueprint Export Detailed Guide'}
-            </h1>
+      {tutorial ? (
+        <main className="tutorial-wrap tutorial-layout">
+          <nav className="tutorial-sidebar" aria-label={directoryTitle}>
+            <a className="tutorial-side-home" href={tutorialHome}>{directoryTitle}</a>
+            {tutorials.map(({ slug: itemSlug, icon: Icon, [lang]: item }) => (
+              <a href={tutorialUrl(itemSlug)} key={itemSlug} aria-current={slug === itemSlug ? 'page' : undefined}>
+                <Icon size={17} aria-hidden="true" />{item.title}
+              </a>
+            ))}
+          </nav>
+          <div className="tutorial-reading">
+            <a href={tutorialHome} className="tutorial-back tutorial-breadcrumb"><ArrowLeft size={15} />{isChinese ? '全部教程' : 'All guides'}</a>
+            <h1>{tutorial[lang].title}</h1>
+            <TutorialArticle key={`${tutorial.slug}-${lang}`} tutorial={tutorial} lang={lang} />
           </div>
-          <div className="flex items-center gap-2 text-sm text-rim-muted">
-            <FileText size={15} className="text-rim-green" />
-            {isChinese ? '中文教程 / English Tutorial' : 'Chinese / English'}
+        </main>
+      ) : (
+        <main className="tutorial-wrap tutorial-directory">
+          <div className="tutorial-hero">
+            <img src={resolvePublicAssetUrl('tutorials/images/whole-map/restored-colony.jpg')} alt="" fetchPriority="high" />
+            <div>
+              <h1>{directoryTitle}</h1>
+              <p>{isChinese ? '从下载第一张蓝图，到放置、制作和恢复自己的基地。' : 'Download a blueprint, put it to work, or export and restore a colony of your own.'}</p>
+            </div>
           </div>
-        </div>
-
-        <article className="agreement-content tutorial-content rounded-2xl border border-white/10 bg-rim-panel shadow-2xl px-5 py-6 sm:px-10 sm:py-10">
-          {loading ? (
-            <div className="min-h-[40vh] flex flex-col items-center justify-center text-rim-muted">
-              <Loader2 size={28} className="animate-spin text-rim-green mb-3" />
-              {isChinese ? '正在加载教程…' : 'Loading tutorial…'}
-            </div>
-          ) : error ? (
-            <div className="min-h-[30vh] flex items-center justify-center text-center text-red-300">
-              {isChinese ? `教程加载失败：${error}` : `Failed to load tutorial: ${error}`}
-            </div>
-          ) : (
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeSanitize]}
-              components={{
-                img: ({ src, alt }) => {
-                  const imageUrl = typeof src === 'string' ? resolveTutorialImage(src, lang) : '';
-                  if (!imageUrl) return null;
-                  return (
-                    <figure className="my-6 overflow-hidden rounded-xl border border-white/10 bg-black/30 p-2 shadow-lg">
-                      <img src={imageUrl} alt={alt || ''} loading="lazy" decoding="async" className="mx-auto h-auto max-w-full rounded-lg object-contain" />
-                      {alt && <figcaption className="px-2 pb-1 pt-2 text-center text-xs text-rim-muted">{alt}</figcaption>}
-                    </figure>
-                  );
-                },
-                a: ({ href, children }) => (
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    {children}<ExternalLink size={12} className="ml-1 inline-block" />
-                  </a>
-                ),
-              }}
-            >
-              {content}
-            </ReactMarkdown>
-          )}
-        </article>
-      </main>
-    </div>
+          {slug && <p role="status" className="tutorial-status">{isChinese ? '找不到这篇教程，请从下方选择。' : 'This guide was not found. Choose a guide below.'}</p>}
+          <nav className="tutorial-grid" aria-label={directoryTitle}>
+            {tutorials.map(({ slug: itemSlug, icon: Icon, [lang]: item }) => (
+              <a className="tutorial-card" href={tutorialUrl(itemSlug)} key={itemSlug}>
+                <span className="tutorial-card-icon"><Icon size={23} aria-hidden="true" /></span>
+                <span><strong>{item.title}</strong><span className="tutorial-card-description">{item.description}</span></span>
+                <ArrowRight className="tutorial-card-arrow" size={19} aria-hidden="true" />
+              </a>
+            ))}
+          </nav>
+        </main>
+      )}
+    </>
   );
-};
-
-export default TutorialPage;
+}
