@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import BlueprintCard from './components/BlueprintCard';
 import RemoteToolbar from './components/RemoteToolbar';
-import MobileFilterSheet, { FilterSelects } from './components/MobileFilterSheet';
+import MobileFilterSheet, { CategoryPicker, FilterSelects } from './components/MobileFilterSheet';
 import BlueprintDetail from './components/BlueprintDetail';
 import UserAgreementPage from './components/UserAgreementPage';
 import SponsorshipPage from './components/SponsorshipPage';
@@ -18,6 +18,9 @@ import { filterBlueprints } from './utils/filterBlueprints';
 import { displayTag } from './utils/tags';
 import { TRANSLATIONS } from './constants';
 
+const defaultTime: TimeFilterOption = 'last7Days';
+const compactLayout = window.matchMedia('(max-width: 620px), (max-width: 960px) and (pointer: coarse)');
+
 const icons = new Map([
   ['BaseBlueprint', House], ['Dormitory', BedDouble], ['Workshop', Factory], ['Storage', Boxes],
   ['Other', CircleEllipsis], ['DefenseWorks', Shield], ['Power', Zap], ['Spaceship', Rocket],
@@ -28,13 +31,21 @@ export default function App() {
   const [lang, setLang] = useState<Language>(() => navigator.language.startsWith('zh') ? 'cn' : 'en');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortOption>('popularity');
-  const [time, setTime] = useState<TimeFilterOption>('all');
+  const [time, setTime] = useState<TimeFilterOption>(defaultTime);
   const [tags, setTags] = useState<string[]>([]);
   const [blueprint, setBlueprint] = useState<BlueprintListItem | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [compact, setCompact] = useState(compactLayout.matches);
+  const categoryButton = useRef<HTMLButtonElement>(null);
   const [route, setRoute] = useState(window.location.hash);
   const grid = useRef<HTMLDivElement>(null);
   const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    const syncLayout = () => setCompact(compactLayout.matches);
+    compactLayout.addEventListener('change', syncLayout);
+    return () => compactLayout.removeEventListener('change', syncLayout);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'cn' ? 'zh-CN' : 'en';
@@ -70,10 +81,11 @@ export default function App() {
   function reset() {
     setTags([]);
     setSearch('');
-    setTime('all');
+    setTime(defaultTime);
     setSort('popularity');
   }
   const filterProps = { lang, counts: filterCounts, sort, time, changeSort: setSort, changeTime: setTime };
+  const categoryProps = { lang, categories: filterCounts.categories, selected: tags, toggle };
   const goToResults = () => document.getElementById('browse')?.scrollIntoView();
   const closeFilters = () => {
     setShowFilters(false);
@@ -94,8 +106,24 @@ export default function App() {
               </button>;
             })}
           </div>
-          <button className="more-categories" onClick={() => setShowFilters(true)}><SlidersHorizontal />{t.browse}<ChevronDown /></button>
+          <button ref={categoryButton} className="more-categories" aria-expanded={showFilters}
+            aria-haspopup={compact ? 'dialog' : undefined}
+            aria-controls={showFilters && !compact ? 'category-panel' : undefined}
+            onClick={() => setShowFilters(open => !open)}>
+            <SlidersHorizontal />{compact ? t.browse : showFilters ? t.collapseCategories : t.expandCategories}<ChevronDown />
+          </button>
         </div>
+        {showFilters && !compact && (
+          <section id="category-panel" className="category-panel" aria-label={t.category}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && !event.defaultPrevented) {
+                setShowFilters(false);
+                categoryButton.current?.focus();
+              }
+            }}>
+            <CategoryPicker {...categoryProps} />
+          </section>
+        )}
         <div className="row result-bar">
           <span role="status"><strong>{results.length.toLocaleString()}</strong> {t.results}</span>
           <FilterSelects {...filterProps} />
@@ -127,7 +155,7 @@ export default function App() {
         <span>{t.footer} · {t.unofficial}</span>
         <a href="#/tutorial">{t.tutorial}</a><a href="#/agreement">{t.agreement}</a><a href="#/sponsorship">{t.sponsorship}</a>
       </footer>
-      {showFilters && <MobileFilterSheet {...filterProps} selected={tags} toggle={toggle} clear={reset}
+      {showFilters && compact && <MobileFilterSheet {...filterProps} {...categoryProps} clear={reset}
         close={closeFilters} total={results.length} />}
       {blueprint && <BlueprintDetail key={blueprint.id} blueprint={blueprint} detail={detail.data} failed={detail.failed}
         lang={lang} onClose={() => setBlueprint(null)} onCategory={tag => {

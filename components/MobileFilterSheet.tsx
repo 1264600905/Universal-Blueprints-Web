@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowDownWideNarrow, CalendarDays, Check, ChevronDown, Search, X } from 'lucide-react';
 import { TRANSLATIONS } from '../constants';
-import { Language, FilterCounts, SortOption, TimeFilterOption } from '../types';
+import { CategoryCount, Language, FilterCounts, SortOption, TimeFilterOption } from '../types';
 import { sorts, times } from '../utils/filterBlueprints';
 import { displayTag } from '../utils/tags';
 import Dialog from './Dialog';
@@ -41,42 +41,65 @@ export function FilterSelects({ lang, counts, sort, time, changeSort, changeTime
   );
 }
 
-interface SheetProps extends FilterProps {
+interface CategoryProps {
+  lang: Language;
+  categories: CategoryCount[];
   selected: string[];
   toggle: (tag: string) => void;
+}
+
+interface SheetProps extends FilterProps, CategoryProps {
   clear: () => void;
   close: () => void;
   total: number;
 }
 
-export default function MobileFilterSheet(props: SheetProps) {
-  const { lang, counts, selected, toggle, clear, close, total } = props;
+export function CategoryPicker({ lang, categories, selected, toggle }: CategoryProps) {
   const t = TRANSLATIONS[lang];
   const [search, setSearch] = useState('');
   const term = search.toLowerCase().trim();
-  const categories = counts.categories.filter(({ name }) => selected.includes(name) || [name, displayTag(name, 'cn'), displayTag(name, 'en')]
+  const matches = categories.filter(({ name }) => selected.includes(name) || [name, displayTag(name, 'cn'), displayTag(name, 'en')]
     .some(label => label.toLowerCase().includes(term)));
+  return (
+    <>
+      <div className="category-tools">
+        <label className="input-field"><Search size={17} />
+          <input type="search" aria-label={t.findCategory} placeholder={t.findCategory} value={search}
+            onChange={event => setSearch(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && search) {
+                event.preventDefault();
+                setSearch('');
+              }
+            }} />
+        </label>
+        <p className="hint">{t.categoryHint}</p>
+      </div>
+      <div className="tag-grid">
+        {matches.map(({ name, count }) => (
+          <button key={name} aria-pressed={selected.includes(name)} onClick={() => toggle(name)}>
+            {selected.includes(name) && <Check size={15} />}
+            <span>{displayTag(name, lang)}</span><small>{count}</small>
+          </button>
+        ))}
+        {!matches.length && <p className="hint">{t.noMatch}</p>}
+      </div>
+    </>
+  );
+}
+
+export default function MobileFilterSheet(props: SheetProps) {
+  const { lang, clear, close, total } = props;
+  const t = TRANSLATIONS[lang];
+  const [resetKey, setResetKey] = useState(0);
   return (
     <Dialog label={t.category} className="sheet" onClose={close}>
       <section>
         <div className="row"><h2>{t.category}</h2><button aria-label={t.close} className="icon-button" onClick={close}><X /></button></div>
         <div className="sheet-controls"><FilterSelects {...props} /></div>
-        <label className="input-field"><Search size={17} />
-          <input type="search" aria-label={t.findCategory} placeholder={t.findCategory} value={search}
-            onChange={event => setSearch(event.target.value)} />
-        </label>
-        <p className="hint">{t.categoryHint}</p>
-        <div className="tag-grid">
-          {categories.map(({ name, count }) => (
-            <button key={name} aria-pressed={selected.includes(name)} onClick={() => toggle(name)}>
-              {selected.includes(name) && <Check size={15} />}
-              <span>{displayTag(name, lang)}</span><small>{count}</small>
-            </button>
-          ))}
-          {!categories.length && <p className="hint">{t.noMatch}</p>}
-        </div>
+        <CategoryPicker key={resetKey} {...props} />
         <div className="row sheet-actions">
-          <button onClick={() => { setSearch(''); clear(); }}>{t.reset}</button>
+          <button onClick={() => { setResetKey(key => key + 1); clear(); }}>{t.reset}</button>
           <button className="primary" onClick={close}>{t.applyFilters} ({total})</button>
         </div>
       </section>

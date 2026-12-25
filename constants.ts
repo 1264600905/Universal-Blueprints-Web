@@ -18,6 +18,7 @@ export const TRANSLATIONS = {
   en: {
     title: "RimWorld Blueprint Library",
     library: "Blueprints", all: "All", browse: "More categories", allMods: "All mods",
+    expandCategories: "Show categories", collapseCategories: "Hide categories",
     modHint: "Mods enabled by the author at export, in load order.",
     missingList: "This blueprint has no record of the full mod list.",
     emptyList: "The exported mod list is empty.", findMod: "Search mods",
@@ -82,6 +83,7 @@ export const TRANSLATIONS = {
   cn: {
     title: "RimWorld 蓝图库",
     library: "蓝图库", all: "全部", browse: "更多分类", allMods: "全部模组",
+    expandCategories: "展开分类", collapseCategories: "收起分类",
     modHint: "作者导出蓝图时启用的模组，按加载顺序排列。",
     missingList: "这张蓝图未记录完整模组清单。",
     emptyList: "导出的模组清单为空。", findMod: "搜索模组",
@@ -118,7 +120,7 @@ export const TRANSLATIONS = {
     sortFeatured: "只看精选",
     sortMedal: "只看勋章",
     timeAll: "全部时间",
-    time7d: "7天内",
+    time7d: "最近 7 天",
     time15d: "15天内",
     time30d: "30天内",
     time3m: "3个月内",
