@@ -1,114 +1,57 @@
-import React, { useState, useRef, useEffect, MouseEvent as ReactMouseEvent } from 'react';
-import { X, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Maximize, Minimize, ZoomIn, ZoomOut, X } from 'lucide-react';
+import { Language } from '../types';
+import { TRANSLATIONS } from '../constants';
+import Dialog from './Dialog';
 
-interface BlueprintImageViewerProps {
+interface Props {
   src: string;
   alt: string;
-  onClose: () => void;
+  lang: Language;
+  fullscreen?: boolean;
+  onClose?: () => void;
 }
 
-const BlueprintImageViewer: React.FC<BlueprintImageViewerProps> = ({ src, alt, onClose }) => {
+export default function BlueprintImageViewer({ src, alt, lang, fullscreen, onClose }: Props) {
+  const t = TRANSLATIONS[lang];
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStart = useRef({ x: 0, y: 0 });
-  const imageRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const zoomSensitivity = 0.1;
-    const delta = e.deltaY > 0 ? -zoomSensitivity : zoomSensitivity;
-    setScale((prev) => Math.min(Math.max(0.5, prev + delta), 5));
-  };
-
-  const handleMouseDown = (e: ReactMouseEvent) => {
-    setIsDragging(true);
-    dragStart.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
-    };
-  };
-
-  const handleMouseMove = (e: ReactMouseEvent) => {
-    if (!isDragging) return;
-    setPosition({
-      x: e.clientX - dragStart.current.x,
-      y: e.clientY - dragStart.current.y
-    });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleZoomIn = (e: ReactMouseEvent) => {
-    e.stopPropagation();
-    setScale((prev) => Math.min(prev + 0.5, 5));
-  };
-
-  const handleZoomOut = (e: ReactMouseEvent) => {
-    e.stopPropagation();
-    setScale((prev) => Math.max(prev - 0.5, 0.5));
-  };
-
-  const handleReset = (e: ReactMouseEvent) => {
-    e.stopPropagation();
+  const [expanded, setExpanded] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const zoom = (amount: number) => setScale(value => Math.min(6, Math.max(0.5, value + amount)));
+  const reset = () => {
     setScale(1);
     setPosition({ x: 0, y: 0 });
   };
-
   return (
-    <div 
-      className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center overflow-hidden animate-in fade-in duration-200"
-      onWheel={handleWheel}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-    >
-      {/* Top Toolbar */}
-      <div className="absolute top-4 right-4 z-[70] flex items-center gap-2">
-        <button onClick={handleZoomOut} className="p-2 bg-black/50 text-white rounded-full hover:bg-rim-panel transition-colors" title="Zoom Out">
-          <ZoomOut size={20} />
-        </button>
-        <button onClick={handleReset} className="p-2 bg-black/50 text-white rounded-full hover:bg-rim-panel transition-colors" title="Reset View">
-          <Maximize size={20} />
-        </button>
-        <button onClick={handleZoomIn} className="p-2 bg-black/50 text-white rounded-full hover:bg-rim-panel transition-colors" title="Zoom In">
-          <ZoomIn size={20} />
-        </button>
-        <div className="w-px h-6 bg-rim-border mx-1"></div>
-        <button onClick={onClose} className="p-2 bg-black/50 text-white rounded-full hover:bg-rim-orange transition-colors" title="Close">
-          <X size={24} />
-        </button>
+    <div className="viewer">
+      <div className="image-stage" style={{ touchAction: fullscreen || scale > 1 ? 'none' : 'pan-y' }}
+        onWheel={event => zoom(event.deltaY > 0 ? -0.12 : 0.12)}
+        onPointerDown={event => {
+          if (event.pointerType === 'touch' && !fullscreen && scale <= 1) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { x: event.clientX - position.x, y: event.clientY - position.y };
+        }}
+        onPointerMove={event => {
+          if (drag.current) setPosition({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y });
+        }}
+        onLostPointerCapture={() => { drag.current = null; }}
+        onDoubleClick={() => scale === 1 ? zoom(1) : reset()}>
+        {missing ? <span>{t.imageMissing}</span> :
+          <img src={src} alt={alt} draggable={false} onError={() => setMissing(true)}
+            style={{ transform: `translate(${position.x}px, ${position.y}px) scale(${scale})` }} />}
       </div>
-
-      {/* Image Area */}
-      <div 
-        className={`w-full h-full flex items-center justify-center ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-        onMouseDown={handleMouseDown}
-      >
-        <img
-          ref={imageRef}
-          src={src}
-          alt={alt}
-          style={{
-            transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-            transition: isDragging ? 'none' : 'transform 0.1s ease-out'
-          }}
-          className="max-w-full max-h-full object-contain select-none pointer-events-none"
-          draggable={false}
-        />
+      <div className="image-buttons">
+        <button title={t.zoomOut} aria-label={t.zoomOut} onClick={() => zoom(-0.5)}><ZoomOut /></button>
+        <button title={t.fit} aria-label={t.fit} onClick={reset}><Minimize /></button>
+        <button title={t.zoomIn} aria-label={t.zoomIn} onClick={() => zoom(0.5)}><ZoomIn /></button>
+        {fullscreen ? <button aria-label={t.close} onClick={onClose}><X /></button> :
+          <button title={t.openImage} aria-label={t.openImage} onClick={() => setExpanded(true)}><Maximize /></button>}
       </div>
+      {expanded && <Dialog label={t.openImage} className="fullscreen" onClose={() => setExpanded(false)}>
+        <BlueprintImageViewer src={src} alt={alt} lang={lang} fullscreen onClose={() => setExpanded(false)} />
+      </Dialog>}
     </div>
   );
-};
-
-export default BlueprintImageViewer;
+}

@@ -1,52 +1,53 @@
 import { BlueprintDetailData, ModInfo } from '../types';
 
-export const parseXmlDetail = (xmlString: string): BlueprintDetailData => {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlString, 'text/xml');
+const field = (node: Element, key: string) => node.querySelector(`:scope > ${key}`)?.textContent?.trim() ?? '';
 
-  const parserError = doc.querySelector('parsererror');
-  if (parserError) {
-    throw new Error('XML parsing failed');
-  }
+function workshopId(value: string) {
+  if (!/^\d+$/.test(value)) return;
+  const id = value.replace(/^0+/, '');
+  if (id && (id.length < 20 || (id.length === 20 && id <= '18446744073709551615'))) return id;
+}
 
-  const extraInfo = doc.querySelector('extraInfo');
-  
-  let description = '';
-  let mods: ModInfo[] = [];
-  let referenceUrl = '';
-  let referenceUrlName = '';
-
-  if (extraInfo) {
-    const descNode = extraInfo.querySelector('description');
-    if (descNode && descNode.textContent) {
-      description = descNode.textContent.trim();
-    }
-
-    const modNodes = extraInfo.querySelectorAll('modPackages mod');
-    modNodes.forEach(node => {
-      const packageIdNode = node.querySelector('packageId');
-      const nameNode = node.querySelector('name');
-      
-      if (packageIdNode && packageIdNode.textContent) {
-        mods.push({
-          packageId: packageIdNode.textContent.trim(),
-          name: nameNode?.textContent?.trim() || packageIdNode.textContent.trim()
-        });
-      }
+function modList(node: Element | null): ModInfo[] {
+  const mods = new Map<string, ModInfo>();
+  for (const row of Array.from(node?.children ?? [])) {
+    if (row.tagName !== 'mod') continue;
+    const packageId = field(row, 'packageId');
+    const key = packageId.toLowerCase();
+    if (!key || mods.has(key)) continue;
+    const order = field(row, 'modorder');
+    mods.set(key, {
+      packageId, name: field(row, 'name') || packageId,
+      order: /^\d+$/.test(order) ? Number(order) : undefined,
+      steamWorkshopId: workshopId(field(row, 'steamWorkshopId')),
     });
+  }
+  return [...mods.values()];
+}
 
-    const urlNode = extraInfo.querySelector('url');
-    if (urlNode && urlNode.textContent) {
-      referenceUrl = urlNode.textContent.trim();
-      referenceUrlName = urlNode.getAttribute('name') || urlNode.getAttribute('Name') || referenceUrl;
-    }
+export const parseXmlDetail = (xmlString: string): BlueprintDetailData => {
+  const doc = new DOMParser().parseFromString(xmlString, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('XML parsing failed');
+  const extra = doc.querySelector('extraInfo');
+  const mods = modList(extra?.querySelector(':scope > modPackages') ?? null);
+  const order = extra?.querySelector(':scope > modLoadOrder');
+  const allMods = order ? modList(order).sort((a, b) =>
+    (a.order ?? Infinity) - (b.order ?? Infinity)) : null;
+  const byId = new Map(allMods?.map(mod => [mod.packageId.toLowerCase(), mod]));
+  for (const mod of mods) {
+    const match = byId.get(mod.packageId.toLowerCase());
+    if (!match) continue;
+    mod.steamWorkshopId ??= match.steamWorkshopId;
+    if (mod.name === mod.packageId) mod.name = match.name;
+    if (match.name === match.packageId) match.name = mod.name;
   }
 
+  const url = extra?.querySelector(':scope > url');
+  const link = url?.textContent?.trim() ?? '';
   return {
-    description,
-    mods,
-    referenceUrl,
-    referenceUrlName,
-    rawXml: xmlString
+    description: extra ? field(extra, 'description') : '',
+    mods, allMods,
+    referenceUrl: /^https?:\/\//i.test(link) ? link : '',
+    referenceUrlName: url?.getAttribute('name') || url?.getAttribute('Name') || link,
   };
 };

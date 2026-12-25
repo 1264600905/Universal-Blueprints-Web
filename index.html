@@ -3,43 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RimWorld Universal Blueprint Library · v1.3</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              rim: {
-                dark: '#0f1115',
-                panel: '#16191f',
-                card: '#1c1f26',
-                border: '#2d323b',
-                green: '#4ade80',
-                greenHover: '#22c55e',
-                orange: '#fb923c',
-                text: '#e2e8f0',
-                muted: '#94a3b8'
-              }
-            },
-            fontFamily: {
-              sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
-              mono: ['Fira Code', 'Consolas', 'monospace']
-            }
-          }
-        }
-      }
-    </script>
+    <title>RimWorld Universal Blueprint Library · v1.4</title>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
-      
-      body {
-        background-color: #0f1115;
-        color: #e2e8f0;
-      }
-      @keyframes shimmer {
-        100% { transform: translateX(250%); }
-      }
       .agreement-content {
         overflow-wrap: anywhere;
       }
@@ -54,8 +19,8 @@
       }
       .agreement-content h1 { font-size: 1.9rem; }
       .agreement-content h2 { font-size: 1.5rem; border-bottom: 1px solid #2d323b; padding-bottom: .45em; }
-      .agreement-content h3 { font-size: 1.2rem; color: #4ade80; }
-      .agreement-content h4 { font-size: 1rem; color: #fb923c; }
+      .agreement-content h3 { font-size: 1.2rem; color: #8cdcd3; }
+      .agreement-content h4 { font-size: 1rem; color: #ffad60; }
       .agreement-content h1:first-child { margin-top: 0; }
       .agreement-content p,
       .agreement-content li { color: #cbd5e1; line-height: 1.85; }
@@ -64,8 +29,8 @@
       .agreement-content ol { padding-left: 1.5rem; margin: 1em 0; }
       .agreement-content li { padding-left: .25rem; margin: .35em 0; }
       .agreement-content strong { color: #fff; }
-      .agreement-content a { color: #fb923c; text-decoration: underline; text-underline-offset: 3px; }
-      .agreement-content blockquote { border-left: 3px solid #4ade80; margin: 1.2em 0; padding: .25rem 1rem; background: rgba(74,222,128,.06); }
+      .agreement-content a { color: #ffad60; text-decoration: underline; text-underline-offset: 3px; }
+      .agreement-content blockquote { border-left: 3px solid #8cdcd3; margin: 1.2em 0; padding: .25rem 1rem; background: rgba(74,222,128,.06); }
       .agreement-content hr { border: 0; border-top: 1px solid #2d323b; margin: 2rem 0; }
       .agreement-content code { color: #86efac; background: rgba(0,0,0,.35); border-radius: .3rem; padding: .15rem .35rem; font-family: 'Fira Code', Consolas, monospace; font-size: .9em; }
       .agreement-content pre { overflow-x: auto; background: #0a0a0c; border: 1px solid rgba(255,255,255,.08); border-radius: .75rem; padding: 1rem; }
@@ -94,16 +59,7 @@
         background: transparent;
       }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3",
-    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
-  }
-}
-</script>
+
 </head>
   <body>
     <div id="root"></div>

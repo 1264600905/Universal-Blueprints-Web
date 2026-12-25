@@ -7,7 +7,7 @@ export const GITHUB_PAGES_PROJECT_NAME = 'Universal-Blueprints-Web';
 // @ts-ignore
 export const ASSET_BASE_URL = import.meta.env?.BASE_URL || '/';
 export const XML_FETCH_TIMEOUT_MS = 10000;
-export const APP_VERSION = '1.3';
+export const APP_VERSION = '1.4';
 
 export const resolvePublicAssetUrl = (path: string): string => {
   const cleanPath = path.replace(/^\//, '');
@@ -17,20 +17,31 @@ export const resolvePublicAssetUrl = (path: string): string => {
 export const TRANSLATIONS = {
   en: {
     title: "RimWorld Blueprint Library",
-    searchPlaceholder: "Name / Author...",
+    library: "Blueprints", all: "All", browse: "More categories", allMods: "All mods",
+    modHint: "Mods enabled by the author at export, in load order.",
+    missingList: "This blueprint has no record of the full mod list.",
+    emptyList: "The exported mod list is empty.", findMod: "Search mods",
+    workshop: "Open in Steam Workshop", findCategory: "Find a category", noMatch: "No matches",
+    clear: "Clear", close: "Close", search: "Search", more: "Menu",
+    categoryHint: "Blueprints must match all selected categories.",
+    tagError: "Some category data could not be read.", results: "blueprints",
+    openImage: "Full screen", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit image",
+    failed: "Download failed. Please try again.",
+    featured: "Featured", medal: "Medal",
+    searchPlaceholder: "Search blueprints or authors",
     sort: "Sort",
     timeRange: "Time",
     category: "Category",
     refresh: "Refresh",
     refreshing: "Refreshing...",
-    download: "Download",
+    download: "Download blueprint",
     dimensions: "Dimensions",
     downloads: "Downloads",
     likes: "Likes",
     version: "Version",
     uploaded: "Uploaded",
     updated: "Updated",
-    reqMods: "Required Mods",
+    reqMods: "Main mods",
     noMods: "Vanilla / No mods detected",
     copyId: "Copy ID",
     copied: "ID Copied!",
@@ -67,25 +78,34 @@ export const TRANSLATIONS = {
     agreement: "User Agreement",
     tutorial: "Tutorial",
     sponsorship: "Support",
-    showingResults: "Showing {visible} nearby cards of {total} results",
-    virtualizedHint: "Images load only near your current scroll position."
   },
   cn: {
     title: "RimWorld 蓝图库",
-    searchPlaceholder: "名称 / 作者...",
+    library: "蓝图库", all: "全部", browse: "更多分类", allMods: "全部模组",
+    modHint: "作者导出蓝图时启用的模组，按加载顺序排列。",
+    missingList: "这张蓝图未记录完整模组清单。",
+    emptyList: "导出的模组清单为空。", findMod: "搜索模组",
+    workshop: "在 Steam 创意工坊查看", findCategory: "搜索分类", noMatch: "没有匹配项",
+    clear: "清空", close: "关闭", search: "搜索", more: "菜单",
+    categoryHint: "多选时显示同时符合所有已选分类的蓝图。",
+    tagError: "部分蓝图的分类数据无法读取。", results: "张蓝图",
+    openImage: "全屏看图", zoomIn: "放大", zoomOut: "缩小", fit: "适应窗口",
+    failed: "下载失败，请重试。",
+    featured: "精选", medal: "勋章",
+    searchPlaceholder: "搜索蓝图名称或作者",
     sort: "排序",
     timeRange: "时间",
     category: "分类",
     refresh: "刷新",
     refreshing: "正在刷新...",
-    download: "下载",
+    download: "下载蓝图",
     dimensions: "尺寸",
     downloads: "下载量",
     likes: "点赞",
     version: "版本",
     uploaded: "上传时间",
     updated: "更新时间",
-    reqMods: "所需模组",
+    reqMods: "主要模组",
     noMods: "原版 / 无模组",
     copyId: "复制 ID",
     copied: "ID 已复制!",
@@ -122,7 +142,5 @@ export const TRANSLATIONS = {
     agreement: "用户协议",
     tutorial: "使用教程",
     sponsorship: "赞助支持",
-    showingResults: "当前渲染附近 {visible} 张，共 {total} 个结果",
-    virtualizedHint: "图片仅在接近当前滚动位置时加载。"
   }
 };

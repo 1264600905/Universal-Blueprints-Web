@@ -1,83 +1,51 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BlueprintListItem, BlueprintDetailData } from '../types';
 import { buildXmlUrl } from '../utils/blueprintUtils';
 import { parseXmlDetail } from '../utils/xmlDetailParser';
 import { XML_FETCH_TIMEOUT_MS } from '../constants';
 
-const detailCache: Record<string, BlueprintDetailData> = {};
+const cache = new Map<string, BlueprintDetailData>();
 
-interface UseBlueprintDetailReturn {
-  detailData: BlueprintDetailData | null;
-  loading: boolean;
-  error: string | null;
-}
-
-export const useBlueprintDetail = (
-  blueprint: BlueprintListItem | null,
-  basePath: string
-): UseBlueprintDetailReturn => {
-  const [detailData, setDetailData] = useState<BlueprintDetailData | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export function useBlueprintDetail(blueprint: BlueprintListItem | null, basePath: string) {
+  const url = blueprint ? buildXmlUrl(blueprint, basePath) : '';
+  const key = url + '#' + blueprint?.ut;
+  const [state, setState] = useState<{key: string; data?: BlueprintDetailData; failed?: boolean}>();
 
   useEffect(() => {
-    if (!blueprint) {
-      setDetailData(null);
-      setError(null);
-      setLoading(false);
+    if (!url) return;
+    const cached = cache.get(key);
+    if (cached) {
+      setState({ key, data: cached });
       return;
     }
-
-    if (detailCache[blueprint.id]) {
-      setDetailData(detailCache[blueprint.id]);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    let isMounted = true;
-    const fetchDetail = async () => {
-      setLoading(true);
-      setError(null);
-
+    const controller = new AbortController();
+    let active = true;
+    const timer = window.setTimeout(() => controller.abort(), XML_FETCH_TIMEOUT_MS);
+    setState({ key });
+    async function load() {
       try {
-        const url = buildXmlUrl(blueprint, basePath);
-        
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), XML_FETCH_TIMEOUT_MS);
-
-        const response = await fetch(url, { signal: controller.signal });
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch XML: ${response.statusText}`);
-        }
-
-        const xmlString = await response.text();
-        const parsed = parseXmlDetail(xmlString);
-
-        if (isMounted) {
-          detailCache[blueprint.id] = parsed;
-          setDetailData(parsed);
-        }
-      } catch (err) {
-        if (isMounted) {
-          console.error('Error fetching/parsing blueprint detail:', err);
-          setError(err instanceof Error ? err.message : 'Unknown error');
-        }
+        const response = await fetch(url, { signal: controller.signal, cache: 'no-cache' });
+        if (!response.ok) throw new Error(response.statusText);
+        const xml = await response.text();
+        if (!active) return;
+        const data = parseXmlDetail(xml);
+        if (cache.size >= 12) cache.delete(cache.keys().next().value!);
+        cache.set(key, data);
+        setState({ key, data });
+      } catch {
+        if (active) setState({ key, failed: true });
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        window.clearTimeout(timer);
       }
-    };
-
-    fetchDetail();
-
+    }
+    void load();
     return () => {
-      isMounted = false;
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [blueprint, basePath]);
+  }, [url, key]);
 
-  return { detailData, loading, error };
-};
+  const current = state?.key === key ? state : undefined;
+  return { data: current?.data, failed: !!current?.failed };
+}

@@ -1,3 +1,4 @@
+import { normalizeTagNames } from '../utils/tags';
 import { useState, useEffect } from 'react';
 import { BlueprintIndex, BlueprintListItem } from '../types';
 import { parseBlueprintData } from '../utils/blueprintUtils';
@@ -19,6 +20,7 @@ export const useBlueprintData = (): UseBlueprintDataReturn => {
   const [trigger, setTrigger] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       setLoading(true);
       setError(null);
@@ -29,7 +31,7 @@ export const useBlueprintData = (): UseBlueprintDataReturn => {
         // 1. Try fetching local index.json
         try {
             const response = await fetch(DATA_PATH, {
-                 cache: "no-store", 
+                 signal: controller.signal, cache: "no-store",
                  headers: { 'Accept': 'application/json' }
             });
 
@@ -37,15 +39,15 @@ export const useBlueprintData = (): UseBlueprintDataReturn => {
                 // If 404 or other error, throw to catch block to trigger fallback
                 throw new Error(response.statusText);
             }
-            
+
             data = await response.json();
-            
+
         } catch (localErr) {
-            console.warn("Local data load failed. Switching to remote fallback.", localErr);
-            
+            if (controller.signal.aborted) return;
+
             // 2. Fallback to Remote GitHub Raw URL
             const response = await fetch(`${REMOTE_BASE_URL}index.json`, {
-                 cache: "no-store" 
+                 signal: controller.signal, cache: "no-store"
             });
 
             if (!response.ok) {
@@ -56,20 +58,24 @@ export const useBlueprintData = (): UseBlueprintDataReturn => {
             currentBasePath = REMOTE_BASE_URL;
         }
 
+        if (controller.signal.aborted) return;
         setBasePath(currentBasePath);
         // Parse and enhance data with the determined base path
         const processed = data.blueprints.map(bp => parseBlueprintData(bp, currentBasePath) as BlueprintListItem);
-        setBlueprints(processed);
+        normalizeTagNames(processed);
+        setBlueprints([...new Map(processed.map(item => [item.id, item])).values()]);
 
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error("Data fetch error:", err);
         setError(err instanceof Error ? err.message : 'Unknown error occurred');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [trigger]);
 
   const refresh = () => setTrigger(prev => prev + 1);

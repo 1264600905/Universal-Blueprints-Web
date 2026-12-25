@@ -165,7 +165,10 @@ export const requestImage = (url: string, priority = 0): ImageRequest => {
         entries.delete(entry.url);
         entry.reject(new DOMException('Image request cancelled', 'AbortError'));
       } else if (entry.status === 'loading') {
+        // A new consumer may subscribe before the aborted fetch settles.
+        if (entries.get(url) === entry) entries.delete(url);
         entry.controller?.abort();
+        entry.reject(new DOMException('Image request cancelled', 'AbortError'));
       }
     },
   };

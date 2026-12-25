@@ -6,6 +6,8 @@ export interface BlueprintRaw {
   c: string; // Category
   v: string; // Version
   t: string;
+  tag_ids?: string[];
+  tag_format_version?: number;
   w: number; // Width
   h: number; // Height
   m: string[]; // Mods
@@ -28,6 +30,8 @@ export interface BlueprintIndex {
 }
 
 export interface BlueprintDerived extends BlueprintRaw {
+  tags: string[];
+  tagError: boolean;
   imageMain: string;
   imageMinimap: string;
   rating: number | null; // Null if not enough votes
@@ -40,15 +44,17 @@ export interface BlueprintListItem extends BlueprintDerived {
 
 export interface ModInfo {
   packageId: string;
+  steamWorkshopId?: string;
+  order?: number;
   name: string;
 }
 
 export interface BlueprintDetailData {
   description: string;
   mods: ModInfo[];
+  allMods: ModInfo[] | null;
   referenceUrl: string;
   referenceUrlName?: string;
-  rawXml: string;
 }
 
 export interface CategoryCount {
@@ -57,7 +63,7 @@ export interface CategoryCount {
 }
 
 export interface FilterCounts {
-  category: Record<string, number>;
+  categories: CategoryCount[];
   time: Record<TimeFilterOption, number>;
   sort: Record<SortOption, number>;
 }

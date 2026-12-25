@@ -1,107 +1,85 @@
-import React from 'react';
-import { X } from 'lucide-react';
-import { SortOption, TimeFilterOption, Language, CategoryCount, FilterCounts } from '../types';
-import { getDisplayCategoryName } from '../utils/blueprintUtils';
+import { useState } from 'react';
+import { ArrowDownWideNarrow, CalendarDays, Check, ChevronDown, Search, X } from 'lucide-react';
 import { TRANSLATIONS } from '../constants';
+import { Language, FilterCounts, SortOption, TimeFilterOption } from '../types';
+import { sorts, times } from '../utils/filterBlueprints';
+import { displayTag } from '../utils/tags';
+import Dialog from './Dialog';
 
-interface MobileFilterSheetProps {
-  isOpen: boolean;
-  onClose: () => void;
+interface FilterProps {
   lang: Language;
-  sortBy: SortOption;
-  setSortBy: (val: SortOption) => void;
-  timeRange: TimeFilterOption;
-  setTimeRange: (val: TimeFilterOption) => void;
-  selectedCategory: string;
-  setSelectedCategory: (val: string) => void;
-  categories: CategoryCount[];
-  filterCounts: FilterCounts;
+  counts: FilterCounts;
+  sort: SortOption;
+  time: TimeFilterOption;
+  changeSort: (option: SortOption) => void;
+  changeTime: (option: TimeFilterOption) => void;
 }
 
-const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
-  isOpen, onClose, lang,
-  sortBy, setSortBy, timeRange, setTimeRange,
-  selectedCategory, setSelectedCategory, categories, filterCounts
-}) => {
-  if (!isOpen) return null;
-
+export function FilterSelects({ lang, counts, sort, time, changeSort, changeTime }: FilterProps) {
   const t = TRANSLATIONS[lang];
-
+  const sortNames = {
+    popularity: t.sortPopularity, newest: t.sortNewest, downloads: t.sortDownloads,
+    likes: t.sortLikes, featured: t.sortFeatured, medal: t.sortMedal,
+  };
+  const timeNames = {
+    all: t.timeAll, last7Days: t.time7d, last15Days: t.time15d, last30Days: t.time30d,
+    last3Months: t.time3m, last6Months: t.time6m, lastYear: t.time1y,
+  };
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:hidden bg-black/60 backdrop-blur-sm animate-in fade-in" onClick={onClose}>
-      <div 
-        className="w-full bg-rim-panel border-t border-rim-border rounded-t-xl p-4 md:p-6 pb-8 animate-in slide-in-from-bottom"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-white tracking-wide">{t.filters}</h2>
-          <button onClick={onClose} className="p-2 text-rim-muted hover:text-white rounded-full hover:bg-rim-border/50 transition-colors">
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="space-y-5">
-          {/* Sort Dropdown */}
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-rim-muted uppercase tracking-wider">{t.sort}</label>
-            <select 
-              value={sortBy} 
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="bg-rim-card border border-rim-border text-rim-text text-base px-4 py-3 rounded-lg outline-none focus:border-rim-green/50 transition-colors"
-            >
-              <option value="popularity">{t.sortPopularity} ({filterCounts.sort.popularity})</option>
-              <option value="newest">{t.sortNewest} ({filterCounts.sort.newest})</option>
-              <option value="downloads">{t.sortDownloads} ({filterCounts.sort.downloads})</option>
-              <option value="likes">{t.sortLikes} ({filterCounts.sort.likes})</option>
-              <option value="featured">{t.sortFeatured} ({filterCounts.sort.featured})</option>
-              <option value="medal">{t.sortMedal} ({filterCounts.sort.medal})</option>
-            </select>
-          </div>
-
-          {/* Time Range Dropdown */}
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-rim-muted uppercase tracking-wider">{t.timeRange}</label>
-            <select 
-              value={timeRange} 
-              onChange={(e) => setTimeRange(e.target.value as TimeFilterOption)}
-              className="bg-rim-card border border-rim-border text-rim-text text-base px-4 py-3 rounded-lg outline-none focus:border-rim-green/50 transition-colors"
-            >
-              <option value="all">{t.timeAll} ({filterCounts.time.all})</option>
-              <option value="last7Days">{t.time7d} ({filterCounts.time.last7Days})</option>
-              <option value="last15Days">{t.time15d} ({filterCounts.time.last15Days})</option>
-              <option value="last30Days">{t.time30d} ({filterCounts.time.last30Days})</option>
-              <option value="last3Months">{t.time3m} ({filterCounts.time.last3Months})</option>
-              <option value="last6Months">{t.time6m} ({filterCounts.time.last6Months})</option>
-              <option value="lastYear">{t.time1y} ({filterCounts.time.lastYear})</option>
-            </select>
-          </div>
-
-          {/* Category Dropdown */}
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-rim-muted uppercase tracking-wider">{t.category}</label>
-            <select 
-              value={selectedCategory} 
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="bg-rim-card border border-rim-border text-rim-text text-base px-4 py-3 rounded-lg outline-none focus:border-rim-green/50 transition-colors"
-            >
-              {categories.map((c: CategoryCount) => (
-                <option key={c.name} value={c.name}>
-                  {getDisplayCategoryName(c.name, lang)} ({c.count})
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <button 
-            onClick={onClose}
-            className="w-full mt-6 bg-rim-green/90 hover:bg-rim-green text-black font-bold py-3.5 rounded-lg transition-colors shadow-[0_0_15px_rgba(74,222,128,0.2)] active:scale-[0.98]"
-          >
-            {t.applyFilters}
-          </button>
-        </div>
-      </div>
+    <div className="filter-selects">
+      <label><ArrowDownWideNarrow />{sortNames[sort]}<ChevronDown />
+        <select aria-label={t.sort} value={sort} onChange={event => changeSort(event.target.value as SortOption)}>
+          {sorts.map(key => <option key={key} value={key}>{sortNames[key]} ({counts.sort[key]})</option>)}
+        </select>
+      </label>
+      <label><CalendarDays />{timeNames[time]}<ChevronDown />
+        <select aria-label={t.timeRange} value={time} onChange={event => changeTime(event.target.value as TimeFilterOption)}>
+          {times.map(key => <option key={key} value={key}>{timeNames[key]} ({counts.time[key]})</option>)}
+        </select>
+      </label>
     </div>
   );
-};
+}
 
-export default MobileFilterSheet;
+interface SheetProps extends FilterProps {
+  selected: string[];
+  toggle: (tag: string) => void;
+  clear: () => void;
+  close: () => void;
+  total: number;
+}
+
+export default function MobileFilterSheet(props: SheetProps) {
+  const { lang, counts, selected, toggle, clear, close, total } = props;
+  const t = TRANSLATIONS[lang];
+  const [search, setSearch] = useState('');
+  const term = search.toLowerCase().trim();
+  const categories = counts.categories.filter(({ name }) => selected.includes(name) || [name, displayTag(name, 'cn'), displayTag(name, 'en')]
+    .some(label => label.toLowerCase().includes(term)));
+  return (
+    <Dialog label={t.category} className="sheet" onClose={close}>
+      <section>
+        <div className="row"><h2>{t.category}</h2><button aria-label={t.close} className="icon-button" onClick={close}><X /></button></div>
+        <div className="sheet-controls"><FilterSelects {...props} /></div>
+        <label className="input-field"><Search size={17} />
+          <input type="search" aria-label={t.findCategory} placeholder={t.findCategory} value={search}
+            onChange={event => setSearch(event.target.value)} />
+        </label>
+        <p className="hint">{t.categoryHint}</p>
+        <div className="tag-grid">
+          {categories.map(({ name, count }) => (
+            <button key={name} aria-pressed={selected.includes(name)} onClick={() => toggle(name)}>
+              {selected.includes(name) && <Check size={15} />}
+              <span>{displayTag(name, lang)}</span><small>{count}</small>
+            </button>
+          ))}
+          {!categories.length && <p className="hint">{t.noMatch}</p>}
+        </div>
+        <div className="row sheet-actions">
+          <button onClick={() => { setSearch(''); clear(); }}>{t.reset}</button>
+          <button className="primary" onClick={close}>{t.applyFilters} ({total})</button>
+        </div>
+      </section>
+    </Dialog>
+  );
+}
