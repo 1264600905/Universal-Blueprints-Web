@@ -1,5 +1,3 @@
-// Path to the index file relative to the web root
-export const DATA_PATH = './index.json';
 export const REMOTE_BASE_URL = 'https://raw.githubusercontent.com/1264600905/Universal-Blueprints-Online-Server/main/';
 
 export const GITHUB_PAGES_PROJECT_NAME = 'Universal-Blueprints-Web';

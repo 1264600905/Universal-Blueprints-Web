@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { requestImage } from '../utils/imageLoadQueue';
+import { useEffect, useRef, useState } from 'react';
 import { Maximize, Minimize, ZoomIn, ZoomOut, X } from 'lucide-react';
 import { Language } from '../types';
-import { TRANSLATIONS } from '../constants';
+import { REMOTE_BASE_URL, TRANSLATIONS } from '../constants';
 import Dialog from './Dialog';
 
 interface Props {
@@ -18,6 +19,24 @@ export default function BlueprintImageViewer({ src, alt, lang, fullscreen, onClo
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [expanded, setExpanded] = useState(false);
   const [missing, setMissing] = useState(false);
+  const remote = src.startsWith(REMOTE_BASE_URL);
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    setMissing(false);
+    if (!remote) return; // Tutorial images remain local.
+    setPreview(undefined);
+    const request = requestImage(src, 10000);
+    let active = true;
+    request.promise.then(url => {
+      if (active) setPreview(url);
+    }, () => {
+      if (active) setMissing(true);
+    });
+    return () => {
+      active = false;
+      request.cancel();
+    };
+  }, [src, remote]);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const zoom = (amount: number) => setScale(value => Math.min(6, Math.max(0.5, value + amount)));
   const reset = () => {
@@ -39,7 +58,7 @@ export default function BlueprintImageViewer({ src, alt, lang, fullscreen, onClo
         onLostPointerCapture={() => { drag.current = null; }}
         onDoubleClick={() => scale === 1 ? zoom(1) : reset()}>
         {missing ? <span>{t.imageMissing}</span> :
-          <img src={src} alt={alt} draggable={false} onError={() => setMissing(true)}
+          <img src={remote ? preview : src} alt={alt} draggable={false} onError={() => setMissing(true)}
             style={{ transform: `translate(${position.x}px, ${position.y}px) scale(${scale})` }} />}
       </div>
       <div className="image-buttons">

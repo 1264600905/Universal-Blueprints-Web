@@ -1,6 +1,7 @@
+import { fetchBlueprintImage } from './blueprintImage';
+
 const MAX_CONCURRENT_IMAGE_REQUESTS = 6;
 const MAX_CACHED_IMAGES = 180;
-const MAX_TRANSIENT_RETRIES = 2;
 
 interface QueueEntry {
   url: string;
@@ -13,7 +14,6 @@ interface QueueEntry {
   resolve: (objectUrl: string) => void;
   reject: (error: unknown) => void;
   promise: Promise<string>;
-  retryCount: number;
 }
 
 export interface ImageRequest {
@@ -25,12 +25,6 @@ export interface ImageRequest {
 const entries = new Map<string, QueueEntry>();
 let activeRequests = 0;
 let sequence = 0;
-
-const isAbortError = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === 'AbortError';
-
-const isTransientStatus = (status: number): boolean =>
-  status === 408 || status === 425 || status === 429 || status >= 500;
 
 const trimCache = () => {
   const loadedEntries = Array.from(entries.values())
@@ -63,19 +57,7 @@ const startEntry = async (entry: QueueEntry) => {
   entry.controller = controller;
 
   try {
-    const response = await fetch(entry.url, {
-      signal: controller.signal,
-      cache: 'force-cache',
-      headers: { Accept: 'image/avif,image/webp,image/png,image/*;q=0.8' },
-    });
-
-    if (!response.ok) {
-      const error = new Error(`Image request failed: ${response.status}`) as Error & { status?: number };
-      error.status = response.status;
-      throw error;
-    }
-
-    const blob = await response.blob();
+    const blob = await fetchBlueprintImage(entry.url, controller.signal);
     if (controller.signal.aborted || entry.consumers.size === 0) return;
 
     entry.objectUrl = URL.createObjectURL(blob);
@@ -84,25 +66,8 @@ const startEntry = async (entry: QueueEntry) => {
     entry.resolve(entry.objectUrl);
     trimCache();
   } catch (error) {
-    const status = (error as { status?: number })?.status;
-    const canRetry = !controller.signal.aborted
-      && entry.consumers.size > 0
-      && entry.retryCount < MAX_TRANSIENT_RETRIES
-      && (status === undefined || isTransientStatus(status));
-
-    if (controller.signal.aborted || entry.consumers.size === 0) {
-      if (entries.get(entry.url) === entry) entries.delete(entry.url);
-    } else if (canRetry) {
-      entry.retryCount += 1;
-      entry.status = 'queued';
-      entry.priority -= 0.5;
-      window.setTimeout(() => {
-        if (entries.get(entry.url) === entry && entry.consumers.size > 0) pump();
-      }, 350 * entry.retryCount);
-    } else if (!isAbortError(error)) {
-      entries.delete(entry.url);
-      entry.reject(error);
-    }
+    if (entries.get(entry.url) === entry) entries.delete(entry.url);
+    entry.reject(error);
   } finally {
     activeRequests -= 1;
     entry.controller = undefined;
@@ -130,7 +95,6 @@ export const requestImage = (url: string, priority = 0): ImageRequest => {
       resolve,
       reject,
       promise,
-      retryCount: 0,
     };
     entries.set(url, entry);
   } else {

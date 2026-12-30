@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { TRANSLATIONS } from '../constants';
 import { BlueprintListItem, Language } from '../types';
+import { downloadBlueprintImage } from '../utils/blueprintImage';
 import { saveFile } from '../utils/saveFile';
 
 interface Props {
@@ -18,9 +19,7 @@ export default function DownloadBlueprint({ blueprint, lang, compact }: Props) {
     setDownloading(true);
     try {
       // Preserve the embedded blueprint data by saving the full PNG byte for byte.
-      const response = await fetch(blueprint.imageMain);
-      if (!response.ok) throw new Error(response.statusText);
-      saveFile(await response.blob(), blueprint.n + '.png');
+      saveFile(await downloadBlueprintImage(blueprint.imageMain), blueprint.n + '.png');
     } catch {
       window.alert(t.failed);
     } finally {

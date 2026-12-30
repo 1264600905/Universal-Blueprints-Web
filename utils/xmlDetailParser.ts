@@ -27,7 +27,7 @@ function modList(node: Element | null): ModInfo[] {
 
 export const parseXmlDetail = (xmlString: string): BlueprintDetailData => {
   const doc = new DOMParser().parseFromString(xmlString, 'text/xml');
-  if (doc.querySelector('parsererror')) throw new Error('XML parsing failed');
+  if (doc.documentElement.tagName !== 'PrefabDef' || doc.querySelector('parsererror')) throw new Error('XML parsing failed');
   const extra = doc.querySelector('extraInfo');
   const mods = modList(extra?.querySelector(':scope > modPackages') ?? null);
   const order = extra?.querySelector(':scope > modLoadOrder');
