@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { Language } from '../types';
 import { fetchResource } from '../utils/mirrors';
-import { APP_VERSION } from '../constants';
+import { APP_VERSION, DATA_REPO_URL } from '../constants';
 
 interface UserAgreementPageProps {
   lang: Language;
@@ -14,8 +14,8 @@ interface UserAgreementPageProps {
 }
 
 const AGREEMENT_SOURCE = {
-  cn: 'https://github.com/1264600905/Universal-Blueprints-Online-Server/blob/main/USER_AGREEMENT_CN.md',
-  en: 'https://github.com/1264600905/Universal-Blueprints-Online-Server/blob/main/USER_AGREEMENT.md',
+  cn: `${DATA_REPO_URL}/blob/main/USER_AGREEMENT_CN.md`,
+  en: `${DATA_REPO_URL}/blob/main/USER_AGREEMENT.md`,
 };
 
 const UserAgreementPage: React.FC<UserAgreementPageProps> = ({ lang, toggleLanguage, onBack }) => {

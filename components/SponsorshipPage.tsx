@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Heart, ExternalLink } from 'lucide-react';
 import { Language } from '../types';
-import { APP_VERSION, resolvePublicAssetUrl } from '../constants';
+import { APP_VERSION, DATA_REPO_URL, resolvePublicAssetUrl } from '../constants';
 
 interface SponsorshipPageProps {
   lang: Language;
@@ -66,7 +66,7 @@ const SponsorshipPage: React.FC<SponsorshipPageProps> = ({ lang, toggleLanguage,
               </p>
             </div>
             <a
-              href="https://github.com/1264600905/Universal-Blueprints-Online-Server"
+              href={DATA_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-rim-orange/30 bg-rim-orange/10 px-3 py-2 text-sm font-semibold text-rim-orange hover:bg-rim-orange/20 transition-colors"

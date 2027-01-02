@@ -1,4 +1,6 @@
-export const REMOTE_BASE_URL = 'https://raw.githubusercontent.com/1264600905/Universal-Blueprints-Online-Server/main/';
+export const DATA_REPO = 'baijintrigger/Universal-Blueprints-Online-Server';
+export const DATA_REPO_URL = `https://github.com/${DATA_REPO}`;
+export const REMOTE_BASE_URL = `https://raw.githubusercontent.com/${DATA_REPO}/main/`;
 
 export const GITHUB_PAGES_PROJECT_NAME = 'Universal-Blueprints-Web';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment

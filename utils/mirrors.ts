@@ -1,12 +1,11 @@
-import { REMOTE_BASE_URL } from '../constants';
+import { DATA_REPO, REMOTE_BASE_URL } from '../constants';
 import type { BlueprintIndex } from '../types';
 
-const repo = '1264600905/Universal-Blueprints-Online-Server';
 const sources = {
   GitHub: REMOTE_BASE_URL,
-  RawGitHack: `https://raw.githack.com/${repo}/main/`,
-  JsDelivr: `https://cdn.jsdelivr.net/gh/${repo}@main/`,
-  Fastly: `https://fastly.jsdelivr.net/gh/${repo}@main/`,
+  RawGitHack: `https://raw.githack.com/${DATA_REPO}/main/`,
+  JsDelivr: `https://cdn.jsdelivr.net/gh/${DATA_REPO}@main/`,
+  Fastly: `https://fastly.jsdelivr.net/gh/${DATA_REPO}@main/`,
   GhProxyOrg: 'https://gh-proxy.org/' + REMOTE_BASE_URL,
   GhProxy: 'https://ghproxy.net/' + REMOTE_BASE_URL,
 };
